@@ -186,5 +186,5 @@ ambas cadenas de adquisición, no la latencia interna del chip.
 
 ## Privacidad
 
-El repositorio es privado. `Bitacora_Sujetos.csv` contiene iniciales, edad, sexo y longitud del brazo de los
-voluntarios, y no debe hacerse público sin revisar el alcance del consentimiento firmado.
+El repositorio es publico. `Bitacora_Sujetos.csv` contiene iniciales, edad, sexo y longitud del brazo de los
+voluntarios, datos que no comprometen la integridad de los participantes así como en su privacidad.
