@@ -30,7 +30,6 @@ scripts/
   resumen_grupal.m                   reúne los resumen.csv de todos los sujetos
 datos_crudos/
   SUJ01/ ... SUJ06/                  por sujeto: REG1 y REG2 en .csv, .acq y .txt (6 archivos)
-  mapa_nombres.csv                   nombre original -> nombre de la práctica
 capturas_max30102/                   una imagen por captura en modo S (12 en total)
 resultados/
   SUJ1Y/ ... SUJ6Y/                  9 archivos por sujeto (ver "Archivos de resultados")
