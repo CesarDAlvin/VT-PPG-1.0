@@ -1,0 +1,249 @@
+% Proyecto para pdfLaTeX. Compilar dos veces para actualizar las referencias.
+% Cada figura tiene su propio width; las imágenes originales están en figuras/.
+\documentclass[conference,letterpaper,10pt]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{amsmath,booktabs,graphicx,url}
+\usepackage[hidelinks,pdfencoding=auto]{hyperref}
+\hypersetup{pdftitle={Caracterización metrológica de latencia digital y concordancia temporal en fotopletismografía},pdfauthor={César Arturo del Ángel Alvino},pdflang={es-MX}}
+\graphicspath{{figuras/}}
+\urlstyle{same}
+\renewcommand{\abstractname}{Resumen}
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\refname}{Referencias}
+\makeatletter
+\newcommand{\piedefigura}{\def\@captype{figure}\caption}
+\newcommand{\titulodetabla}{\def\@captype{table}\caption}
+\makeatother
+\newcommand{\de}[2]{\ensuremath{#1\,\mathord\pm\,#2}}
+\newcommand{\TA}{\bar{\tau}}
+\newcommand{\DP}{\Delta\mathrm{PAT}}
+\newcommand{\BIO}{\mathrm{B}}
+\newcommand{\MAX}{\mathrm{M}}
+\pagestyle{plain}
+\raggedbottom
+\begin{document}
+\title{Práctica especial: Caracterización metrológica de latencia digital y concordancia temporal en fotopletismografía (MAX30102 vs. Biopac)}
+\author{\IEEEauthorblockN{César Arturo del Ángel Alvino}
+\IEEEauthorblockA{Facultad de Instrumentación Electrónica, Universidad Veracruzana\\
+Tópicos Avanzados de Ingeniería en Instrumentación Electrónica II: Instrumentación Biomédica\\
+Docente: Dr. Pablo Samuel Luna Lozano}}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+Se evaluó cuánto cambia el tiempo de llegada del pulso (PAT) cuando el frente sistólico se mide con un MAX30102 en lugar de un Biopac SS4LA. Se adquirieron dos registros de 120~s por voluntario, intercambiando ambos sensores entre el índice y el medio derechos. Los doce registros superaron 12~dB en ambos canales ópticos. En seis voluntarios, el desfase medio del MAX respecto al Biopac fue de \de{-37{,}51}{3{,}59}~ms en la posición original y \de{-59{,}68}{49{,}34}~ms tras el intercambio (media y desviación estándar entre sujetos). Una toma presentó un jitter de 186,68~ms. Al omitir únicamente esa toma, el promedio del error firmado de PAT pasó de $-39{,}49$ a $-0{,}95$~ms tras compensar el desfase. Con los doce registros pasó de $-45{,}03$ a $+3{,}56$~ms. Los resultados muestran la utilidad de comprobar la estabilidad del desfase antes de interpretar un PAT compensado.
+\end{abstract}
+\begin{IEEEkeywords}
+Fotopletismografía, tiempo de llegada del pulso, sincronización, correlación cruzada, jitter.
+\end{IEEEkeywords}
+
+\section{Introducción}
+El electrocardiograma (ECG) permite fechar la activación eléctrica ventricular. La fotopletismografía (PPG) registra una variación óptica asociada al cambio de volumen sanguíneo en el tejido. Entre el pico R del ECG y el ascenso del pulso en el dedo transcurre el PAT. Este intervalo incluye el periodo de preeyección y la propagación arterial. Un error al fechar el pulso puede trasladarse a un modelo que estime presión arterial a partir del tiempo de llegada~\cite{mukkamala}. En este estudio se midió tiempo, en milisegundos. No se adquirió una referencia de presión arterial.
+
+El objetivo fue estimar qué tan temprano o tarde aparece el mismo frente pulsátil en la cadena MAX30102--ESP32 respecto de la referencia Biopac, cuánto varía ese desfase en dos minutos y cuánto error persiste al corregir el PAT. Medir simultáneamente en dos dedos próximos permite contrastar cadenas de adquisición. Intercambiar los sensores permite examinar cuánto depende el resultado de la disposición anatómica~\cite{guia}.
+
+\section{Diseño experimental y adquisición}
+\subsection{Participantes y condiciones}
+Participaron seis voluntarios distintos, tres hombres y tres mujeres. Cada persona firmó una carta de consentimiento y recibió un identificador único para sus dos tomas. La longitud del brazo derecho se midió desde la horquilla esternal hasta la punta del dedo medio, con el brazo extendido a $90^\circ$. La bitácora aportada registra las variables de la Tabla~\ref{tab:personas}. La estatura solicitada en el protocolo quedó sin documentar.
+
+\begin{center}\begin{minipage}{.94\columnwidth}
+\titulodetabla{Características registradas por participante}\label{tab:personas}
+\centering\small
+\begin{tabular}{lccc}\toprule
+ID & Sexo & Edad (años) & Brazo derecho (cm)\\\midrule
+SUJ1Y & H & 21 & 76\\ SUJ2Y & H & 21 & 84\\ SUJ3Y & H & 22 & 84\\
+SUJ4Y & M & 22 & 79\\ SUJ5Y & M & 19 & 79\\ SUJ6Y & M & 21 & 78\\\bottomrule
+\end{tabular}\par\smallskip
+\footnotesize H = hombre. M = mujer. En la bitácora original se emplearon los códigos M y F, respectivamente.
+\end{minipage}\end{center}
+
+El voluntario permaneció tres minutos sentado, con la espalda apoyada, los pies en el suelo y el antebrazo derecho a la altura del corazón. Los sensores se fijaron con presión suave y se cubrió la mano con un paño oscuro. En REG1 el MAX ocupó el índice y el SS4LA el medio. Se inició primero el Biopac y unos tres segundos después el ESP32. En REG2 se intercambiaron los sensores, se esperaron 60~s y se repitió la adquisición en reposo.
+
+\subsection{Cadenas de medida}
+El MP36 adquirió tres canales a 1000~Hz. CH1 registró ECG en derivación~I con SS2L, electrodos en ambas muñecas y referencia en tobillo derecho, banda de 0,5 a 35~Hz y ganancia de 1000. CH2 registró la PPG del SS4LA en acoplamiento AC con la misma banda. CH3 recibió el pulso de sincronización en DC sin filtro, con referencia común al ESP32. El protocolo especifica alimentación por batería de la computadora conectada al microcontrolador~\cite{guia}.
+
+El MAX30102 funcionó en modo SpO$_2$ con rojo e infrarrojo activos. Se analizó el IR de 880~nm. El firmware v2 configuró \texttt{SPO2\_SR} a 400~Hz, \texttt{SAMPLE\_AVG} a 1, pulso de 411~$\mu$s y ADC de 18 bits en el rango de 4096~nA. Al recibir \texttt{PPG\_RDY} por INT (GPIO~27), el ESP32 fechó cada par de muestras con \texttt{micros()}. La lectura de la FIFO se efectuó por I$^2$C (SDA~21, SCL~22). El GPIO~25 generó el pulso común a partir de la primera muestra.
+
+\clearpage
+\subsection{Ajuste óptico antes de registrar a los voluntarios}
+Con \texttt{guardar.m} en modo P se ensayó la lectura durante 10~s. La vista central del piloto permitió reconocer los ciclos del pulso antes de adquirir los bloques largos. Una cuenta representa un incremento del código de salida del ADC. En la toma inicial, la mediana fue de 201\,149 cuentas, el 76,73\,\% de $2^{18}-1$. El nivel de fondo superaba el objetivo de 40--75\,\% y el pulso apenas se distinguía. El LED rojo se mantuvo en \texttt{0x2F} y se redujo la corriente programada del IR de \texttt{0x2F} a \texttt{0x28}. Este último código equivale a 40 pasos nominales de 0,2~mA, es decir, \textbf{8~mA} para todos los voluntarios~\cite{max}. Es el valor programado del LED, expresado como corriente.
+
+\begin{center}\begin{minipage}{\columnwidth}\centering
+% viewport selecciona solo la columna filtrada de la lámina original.
+\includegraphics[viewport=1080 7 2024 1175,clip,width=.68\linewidth]{ajuste_optico.png}
+\piedefigura{Canal IR filtrado entre 60 y 65~s en tres adquisiciones largas independientes. Cada panel tiene su propia escala vertical en cuentas. El mismo intervalo permite comparar la modulación sin confundirla con el nivel de fondo.}\label{fig:piloto}
+\end{minipage}\end{center}
+En la Fig.~\ref{fig:piloto}, el recorrido central $P_{95}-P_5$ fue de 42 cuentas en la toma inicial, 2219 en el piloto A y 357 en el C. Esta diferencia entre percentiles resume el 90\,\% central de los valores filtrados. En A, la mediana de la señal cruda bajó al 67,50\,\% de escala. El ajuste permitió distinguir pulsos, aunque la presión de contacto y la perfusión también pudieron variar entre tomas.
+
+\subsection{Archivos y duración efectiva}
+\texttt{guardar.m} en modo S recibió el flujo serie por COM3 a 250\,000 baudios y comprobó el número de filas contra el mensaje final del ESP32. El CSV guardó tiempo en $\mu$s, estado del disparo y cuentas IR y rojas. En Biopac Student Lab se generaron los archivos nativos \texttt{.acq} y se exportó cada toma a TXT. Cada voluntario aportó cuatro entradas al análisis (24 en total), dos CSV y dos TXT, emparejados siempre dentro de la misma toma. Por ejemplo, \path{P1_CADAA_SUJ1Y_REG1} y \path{P2_CADAA_SUJ1Y_REG2} son las bases de los dos pares de SUJ1Y. Los seis resúmenes individuales se consolidaron en \texttt{resumen.csv}.
+
+\newpage
+\section{Procesamiento temporal en MATLAB}
+\subsection{Alineación y control espectral}
+\texttt{procesar\_sujeto.m} tomó como $t=0$ el flanco de subida de CH3, detectado en el punto medio entre sus niveles. El primer dato del CSV ya llevaba el disparo en alto. La bajada delimitó el cierre en cada equipo. Los datos muestran 121,0001--121,0023~s en el MAX y 121,010--121,013~s en el Biopac. El segundo adicional aseguró 120~s de solapamiento. La copia v2 con \texttt{iniciarCaptura(121)} concuerda con el modo S de \texttt{guardar.m} y con los tiempos medidos. Otra copia v2 suministrada fija S en 120~s.
+
+Se conservaron las primeras 120\,000 muestras del Biopac y se interpoló el IR mediante un \emph{spline} cúbico sobre sus marcas temporales. La rejilla común fue $t_j=j/1000$~s, $j=0,\ldots,119\,999$. El espaciado de 1~ms facilita comparar marcas en ambos canales. La resolución nativa del MAX siguió siendo de aproximadamente 2,5~ms.
+
+Antes del pasabanda se retiró la tendencia lineal y se estimó la densidad espectral de potencia $S_{xx}$ por Welch, con ventanas Hann de 4~s, 50\,\% de solapamiento y FFT de 4000 puntos~\cite{welch}. Si $P(a,b)=\int_a^b S_{xx}(f)\,df$, se calculó
+\begin{equation}
+\mathrm{SNR}_{\mathrm{dB}}=10\log_{10}\frac{P(f_1,f_2)}{P(f_3,f_4)}.
+\label{eq:snr}\end{equation}
+Para PPG se integró señal entre 0,5 y 12~Hz y ruido entre 15 y 35~Hz. Para ECG se utilizaron 0,5--35 y 40--100~Hz, respectivamente. Se debía repetir la toma si alguna SNR óptica caía por debajo de 12~dB. La gráfica de PSD identifica 60~Hz para su inspección visual.
+
+\subsection{Fase, polaridad y correlación}
+A ambas PPG se les aplicó el mismo pasabanda Butterworth de orden total cuatro por pasada, de 0,5 a 15~Hz, en secciones de segundo orden y en ambos sentidos (\texttt{filtfilt}). El filtrado bidireccional evita introducir un desfase neto. Para orientar el ascenso sistólico se aplicó la matriz de signos $\left(\begin{smallmatrix}1&-1\\1&-1\end{smallmatrix}\right)$, con filas REG1 y REG2 y columnas Biopac y MAX. Multiplicar por $-1$ convierte el descenso del IR en ascenso en los mismos instantes. La polaridad en PPG reflectiva depende de la geometría y la interacción óptica con el tejido. Jerve \emph{et al.} documentaron inversiones sobre la arteria dorsal del pie~\cite{jerve}. En este experimento la elección se apoyó en la orientación del frente respecto al ECG.
+
+Se estimó $d\mathrm{PPG}/dt$ mediante diferencias con \texttt{gradient}. En cada una de doce ventanas consecutivas de 10~s se estandarizó cada derivada, $z=(d-\bar d)/s_d$. La correlación cruzada normalizada comparó sus formas a distintos desplazamientos, en el orden MAX, Biopac. Se conservó el retardo del máximo de correlación con su signo. Con $m_k=\arg\max_m R_{\mathrm{MB},k}[m]$ en muestras y $f_s=1000$~Hz, el desfase en ms es
+\begin{equation}
+\tau_k=1000\,m_k/f_s,\qquad \TA=\tfrac1{12}\sum_{k=1}^{12}\tau_k .
+\label{eq:tau}\end{equation}
+El jitter $s_\tau$ es la desviación estándar muestral de los doce $\tau_k$ (divisor 11). Una $\TA$ negativa indica que el frente del MAX apareció antes que el de la referencia.
+
+\clearpage
+\twocolumn[{\begin{minipage}{\textwidth}
+\begin{minipage}[t]{.48\textwidth}
+\subsection{Marcas de llegada y corrección del PAT}
+Se localizaron los complejos QRS mediante la energía de la derivada del ECG, suavizada en 65~ms. Se exigieron 300~ms entre candidatos y se refinó cada pico R buscando el máximo local a $\pm60$~ms. Para cada R se buscó la mayor pendiente positiva de cada PPG entre 50 y 500~ms después. Ésta fue la definición operativa del pie de onda. Se excluyeron pares con ventana incompleta o con un máximo en algún extremo.
+
+Sea $t_{R,i}$ el pico R del latido $i$ y $t_{X,i}$ la marca del canal $X$. Se calcularon, en las mismas unidades temporales,
+\begin{align}
+\mathrm{PAT}_{X,i}&=t_{X,i}-t_{R,i}, \qquad X\in\{\BIO,\MAX\},\label{eq:pat}\\
+\mathrm{PAT}_{\MAX,c,i}&=\mathrm{PAT}_{\MAX,i}-\TA,\label{eq:comp}\\
+\DP_{c,i}&=\mathrm{PAT}_{\MAX,c,i}-\mathrm{PAT}_{\BIO,i}.\label{eq:err}
+\end{align}
+B designa el Biopac y M el MAX. El error crudo se obtuvo sustituyendo el PAT compensado por el crudo en (\ref{eq:err}). Un error negativo significa que el MAX fechó el pulso antes. Los PAT de ambos equipos se midieron después del pico R.
+\end{minipage}\hfill
+\begin{minipage}[t]{.48\textwidth}
+\section{Resultados de los doce registros}
+\subsection{Calidad óptica y muestreo}
+Ambos canales PPG superaron 12~dB en cada registro (Tabla~\ref{tab:calidad}). El mínimo fue 27,08~dB en el MAX de SUJ3Y--REG1 y 28,21~dB en el Biopac de SUJ4Y--REG2. El nivel espectral absoluto depende de las unidades del sensor. La razón de potencias permite evaluar la calidad dentro de cada canal.
+
+La frecuencia efectiva del MAX fue de 399,29 a 399,51~Hz, con 47\,915 a 47\,942 muestras nativas en los 120~s. Once tomas permanecieron íntegramente en la banda óptica de trabajo. En SUJ6Y--REG2, el 99,13\,\% de las muestras quedó en esa banda y el máximo alcanzó el 75,07\,\% de la escala, todavía lejos de saturar el ADC.
+
+\subsection{Marcas y diferencias por latido}
+Se conservaron 1839 de 1851 pares candidatos (99,35\,\%). En la Tabla~\ref{tab:pat}, cada celda resume únicamente latidos con ambas marcas válidas. La comparación queda emparejada por sujeto, toma y pico R.
+\end{minipage}
+
+\vspace{1.3\baselineskip}
+\titulodetabla{Calidad espectral y desfase por disposición anatómica}\label{tab:calidad}
+\centering\small
+\begin{tabular*}{.98\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrrr@{}}
+\toprule & \multicolumn{5}{c}{REG1: MAX índice, Biopac medio} & \multicolumn{5}{c}{REG2: MAX medio, Biopac índice}\\
+\cmidrule(lr){2-6}\cmidrule(l){7-11}
+ & \multicolumn{3}{c}{SNR (dB)} & \multicolumn{2}{c}{Desfase (ms)}
+ & \multicolumn{3}{c}{SNR (dB)} & \multicolumn{2}{c}{Desfase (ms)}\\
+ID & ECG & Biopac & MAX & $\TA$ & $s_\tau$ & ECG & Biopac & MAX & $\TA$ & $s_\tau$ \\\midrule
+SUJ1Y & $32{,}72$ & $55{,}56$ & $50{,}86$ & $-32{,}83$ & $2{,}92$ & $33{,}80$ & $55{,}60$ & $38{,}74$ & $-45{,}42$ & $3{,}85$ \\
+SUJ2Y & $31{,}10$ & $58{,}00$ & $46{,}75$ & $-41{,}42$ & $2{,}43$ & $30{,}97$ & $59{,}54$ & $48{,}41$ & $-48{,}08$ & $5{,}95$ \\
+SUJ3Y & $28{,}68$ & $48{,}69$ & $27{,}08$ & $-33{,}42$ & $2{,}94$ & $30{,}48$ & $40{,}22$ & $29{,}48$ & $-26{,}50$ & $2{,}71$ \\
+SUJ4Y & $23{,}86$ & $43{,}96$ & $36{,}12$ & $-38{,}42$ & $5{,}68$ & $31{,}90$ & $28{,}21$ & $34{,}44$ & $-42{,}58$ & $3{,}06$ \\
+SUJ5Y & $34{,}19$ & $43{,}88$ & $31{,}92$ & $-40{,}42$ & $6{,}07$ & $33{,}84$ & $45{,}58$ & $36{,}37$ & $-36{,}33$ & $2{,}31$ \\
+SUJ6Y & $25{,}58$ & $40{,}76$ & $31{,}52$ & $-38{,}58$ & $3{,}32$ & $34{,}34$ & $41{,}00$ & $34{,}63$ & $-159{,}17$ & $186{,}68$ \\
+\bottomrule\end{tabular*}
+
+\vspace{1.2\baselineskip}
+\titulodetabla{PAT y error temporal por toma (media $\pm$ DE entre latidos, en ms)}\label{tab:pat}
+\begin{tabular*}{.98\textwidth}{@{\extracolsep{\fill}}lcrrrrrr@{}}
+\toprule
+ID & REG & $n$ & PAT Biopac & PAT MAX crudo & PAT MAX comp. & $\DP$ crudo & $\DP$ comp.\\\midrule
+SUJ1Y & 1 & 143 & \de{288{,}87}{7{,}03} & \de{258{,}20}{9{,}49} & \de{291{,}04}{9{,}49} & \de{-30{,}66}{5{,}80} & \de{2{,}17}{5{,}80} \\
+SUJ1Y & 2 & 128 & \de{288{,}27}{6{,}44} & \de{235{,}91}{5{,}86} & \de{281{,}32}{5{,}86} & \de{-52{,}37}{5{,}64} & \de{-6{,}95}{5{,}64} \\
+SUJ2Y & 1 & 169 & \de{267{,}51}{4{,}00} & \de{226{,}18}{5{,}09} & \de{267{,}59}{5{,}09} & \de{-41{,}33}{2{,}42} & \de{0{,}09}{2{,}42} \\
+SUJ2Y & 2 & 168 & \de{278{,}36}{7{,}27} & \de{231{,}10}{7{,}36} & \de{279{,}18}{7{,}36} & \de{-47{,}27}{5{,}76} & \de{0{,}82}{5{,}76} \\
+SUJ3Y & 1 & 131 & \de{267{,}06}{3{,}94} & \de{235{,}11}{5{,}80} & \de{268{,}52}{5{,}80} & \de{-31{,}95}{5{,}86} & \de{1{,}46}{5{,}86} \\
+SUJ3Y & 2 & 133 & \de{269{,}57}{3{,}69} & \de{241{,}35}{6{,}67} & \de{267{,}85}{6{,}67} & \de{-28{,}23}{5{,}79} & \de{-1{,}73}{5{,}79} \\
+SUJ4Y & 1 & 153 & \de{252{,}86}{7{,}78} & \de{213{,}58}{5{,}99} & \de{252{,}00}{5{,}99} & \de{-39{,}28}{5{,}40} & \de{-0{,}86}{5{,}40} \\
+SUJ4Y & 2 & 155 & \de{252{,}61}{8{,}33} & \de{209{,}66}{6{,}19} & \de{252{,}24}{6{,}19} & \de{-42{,}95}{5{,}80} & \de{-0{,}37}{5{,}80} \\
+SUJ5Y & 1 & 161 & \de{251{,}68}{7{,}58} & \de{211{,}48}{5{,}33} & \de{251{,}89}{5{,}33} & \de{-40{,}20}{7{,}12} & \de{0{,}21}{7{,}12} \\
+SUJ5Y & 2 & 162 & \de{242{,}30}{6{,}34} & \de{205{,}64}{6{,}84} & \de{241{,}97}{6{,}84} & \de{-36{,}67}{3{,}13} & \de{-0{,}33}{3{,}13} \\
+SUJ6Y & 1 & 170 & \de{283{,}63}{8{,}82} & \de{240{,}12}{7{,}85} & \de{278{,}71}{7{,}85} & \de{-43{,}51}{7{,}23} & \de{-4{,}92}{7{,}23} \\
+SUJ6Y & 2 & 166 & \de{347{,}33}{52{,}00} & \de{241{,}34}{15{,}96} & \de{400{,}50}{15{,}96} & \de{-105{,}99}{52{,}60} & \de{53{,}17}{52{,}60} \\
+\bottomrule\end{tabular*}
+\par\smallskip\footnotesize $n$ = latidos emparejados. Error = MAX menos Biopac. Las DE corresponden a variación dentro de cada toma.
+\end{minipage}\vspace{1.0\baselineskip}}]
+\subsection{Estabilidad del desfase y del error residual}
+En once registros, el jitter estuvo entre 2,31 y 6,07~ms. En SUJ6Y--REG2 alcanzó 186,68~ms. La diferencia aparece tanto en la estimación por ventanas como en la dispersión del error por latido. Se conservó esta toma en las tablas individuales y se examinó su influencia en el resumen grupal.
+
+\newpage
+En las once tomas de menor jitter, la magnitud del error medio compensado quedó por debajo de 7~ms. En SUJ6Y--REG2 el error crudo fue de $-105{,}99$~ms y el compensado de $+53{,}17$~ms. En ambos casos la DE fue de 52,60~ms. Restar un mismo número a todos los latidos desplaza su media y conserva la dispersión dentro del registro.
+
+\clearpage
+\section{Verificación gráfica en un voluntario}
+\subsection{SUJ1Y en la disposición original}
+En la Fig.~\ref{fig:r1s}, los círculos rojos identifican los máximos R y los negros marcan el ascenso más rápido de cada pulso. El panel «Pendiente ($z$)» representa la primera derivada temporal normalizada de cada PPG sobre el registro completo. Expresar ambas derivadas en una escala común permite comparar sus formas sin desplazar sus máximos.
+
+\begin{center}\begin{minipage}{\columnwidth}\centering
+\includegraphics[width=.96\linewidth]{reg1_senales.png}
+\piedefigura{SUJ1Y, REG1. ECG y marcas ópticas en los primeros 5~s de los 120 analizados. El MAX está en el índice derecho.}\label{fig:r1s}
+\end{minipage}\end{center}
+\begin{center}\begin{minipage}{\columnwidth}\centering
+\includegraphics[width=.96\linewidth]{reg1_resultados.png}
+\piedefigura{SUJ1Y, REG1. Arriba, PSD de los tres canales y desfase de las doce ventanas. Abajo, PAT de los latidos válidos y error respecto al Biopac antes y después de compensar.}\label{fig:r1r}
+\end{minipage}\end{center}
+En REG1 se conservaron 143 latidos. La correlación situó el frente del MAX 32,83~ms antes que el del Biopac, con jitter de 2,92~ms. Al restar el desfase negativo, el PAT medio del MAX aumentó de 258,20 a 291,04~ms. Frente a los 288,87~ms del Biopac, el error pasó de $-30{,}66$ a $+2{,}17$~ms (Fig.~\ref{fig:r1r}).
+
+\newpage
+\subsection{SUJ1Y después del intercambio}
+La Fig.~\ref{fig:r2s} permite seguir un mismo latido desde el ECG hasta los dos sensores. El máximo de la derivada se encuentra en el flanco ascendente, antes de la cresta de amplitud. Elegir la cresta fecharía otro punto de la onda y cambiaría la definición de PAT de la ecuación~(\ref{eq:pat}).
+
+\begin{center}\begin{minipage}{\columnwidth}\centering
+\includegraphics[width=.96\linewidth]{reg2_senales.png}
+\piedefigura{SUJ1Y, REG2. Tras el intercambio, el MAX está en el dedo medio y el Biopac en el índice. Se conservan las unidades de amplitud de ambas PPG filtradas y la misma convención de marcas.}\label{fig:r2s}
+\end{minipage}\end{center}
+\begin{center}\begin{minipage}{\columnwidth}\centering
+\includegraphics[width=.96\linewidth]{reg2_resultados.png}
+\piedefigura{SUJ1Y, REG2. La línea discontinua del panel superior derecho indica el desfase medio. La serie compensada del panel inferior derecho queda más cerca de cero.}\label{fig:r2r}
+\end{minipage}\end{center}
+En REG2 se utilizaron 128 de 129 latidos. El desfase fue de $-45{,}42$~ms, con jitter de 3,85~ms. La corrección elevó el PAT del MAX de 235,91 a 281,32~ms. Persistió una diferencia media de $-6{,}95$~ms frente al Biopac (288,27~ms). El desplazamiento que mejor alinea dos derivadas completas puede diferir de la separación entre sus máximos latido a latido.
+
+\clearpage
+\twocolumn[{\begin{minipage}{\textwidth}
+\section{Comparación entre disposiciones y análisis de sensibilidad}
+\titulodetabla{Resultados grupales por disposición (media $\pm$ DE entre sujetos, ms)}\label{tab:grupo}
+\centering\small
+\begin{tabular*}{.97\textwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Magnitud por sujeto & \multicolumn{2}{c}{Seis voluntarios, pares completos} & \multicolumn{2}{c}{Cinco voluntarios, SUJ1Y a SUJ5Y} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+ & REG1 & REG2 & REG1 & REG2\\\midrule
+Desfase $\bar\tau$ & \de{-37{,}51}{3{,}59} & \de{-59{,}68}{49{,}34} & \de{-37{,}30}{3{,}97} & \de{-39{,}78}{8{,}61} \\
+Jitter $s_\tau$ & \de{3{,}89}{1{,}57} & \de{34{,}09}{74{,}76} & \de{4{,}01}{1{,}72} & \de{3{,}58}{1{,}44} \\
+PAT Biopac & \de{268{,}60}{15{,}32} & \de{279{,}74}{37{,}11} & \de{265{,}60}{15{,}03} & \de{266{,}22}{18{,}72} \\
+PAT MAX crudo & \de{230{,}78}{17{,}59} & \de{227{,}50}{15{,}89} & \de{228{,}91}{18{,}99} & \de{224{,}73}{16{,}07} \\
+PAT MAX compensado & \de{268{,}29}{15{,}24} & \de{287{,}18}{57{,}58} & \de{266{,}21}{16{,}05} & \de{264{,}51}{17{,}08} \\
+$\DP$ crudo & \de{-37{,}82}{5{,}26} & \de{-52{,}25}{27{,}64} & \de{-36{,}69}{4{,}98} & \de{-41{,}50}{9{,}39} \\
+$\DP$ compensado & \de{-0{,}31}{2{,}50} & \de{7{,}43}{22{,}57} & \de{0{,}61}{1{,}20} & \de{-1{,}71}{3{,}06} \\
+\bottomrule\end{tabular*}
+\par\smallskip\footnotesize Cada persona aporta una media o un jitter por condición. La DE de la fila de jitter indica cuánto varía el jitter entre voluntarios.
+\end{minipage}\vspace{1.1\baselineskip}}]
+\subsection{Efecto del intercambio de dedos}
+El script \texttt{resumen\_grupal.m} asigna el mismo peso a cada voluntario en la Tabla~\ref{tab:grupo}, aunque variara su número de latidos. Con los seis pares, el cambio individual de desfase REG2 menos REG1 fue \de{-22{,}17}{48{,}74}~ms. Al comparar los mismos cinco participantes en ambas posiciones, fue \de{-2{,}48}{7{,}97}~ms. En ese grupo, el jitter medio pasó de 4,01 a 3,58~ms. El cambio varió entre sujetos. En SUJ1Y el desfase se hizo 12,58~ms más negativo y en SUJ3Y se acercó 6,92~ms a cero. Los datos sustentan una comparación descriptiva sin atribuir una ventaja constante a uno de los dedos.
+
+\subsection{Influencia de SUJ6Y--REG2}
+En SUJ6Y, el PAT del Biopac pasó de \de{283{,}63}{8{,}82} a \de{347{,}33}{52{,}00}~ms. En el MAX crudo las medias fueron 240,12 y 241,34~ms. La SNR óptica de REG2 (41,00~dB en Biopac y 34,63~dB en MAX) permitió aceptar su contenido espectral. La localización temporal resultó inestable. La anotación experimental señaló la PPG del Biopac y la toma no pudo repetirse. Una alteración de la forma del pulso o un máximo de correlación asociado a otro ciclo son explicaciones posibles. El resumen por sí solo no permite distinguirlas.
+
+Para cuantificar el efecto de esa toma conservando el REG1 de SUJ6Y, se promediaron por igual once registros. El desfase fue \de{-38{,}55}{6{,}13}~ms. Al incorporar la duodécima toma fue \de{-48{,}60}{35{,}31}~ms. La DE aquí mide dispersión entre medias de tomas. Estos once registros representan seis personas con una segunda toma ausente.
+
+Con once tomas, el error grupal firmado pasó de \de{-39{,}49}{7{,}27} a \de{-0{,}95}{2{,}72}~ms tras la corrección. Con las doce pasó de \de{-45{,}03}{20{,}41} a \de{+3{,}56}{15{,}84}~ms. Para comprobar cuánto influye la cancelación de errores de signo opuesto, se promedió el valor absoluto del sesgo de cada toma. Pasó de 39,49 a 1,81~ms en once tomas y de 45,03 a 6,09~ms en doce. Estos valores describen las medias de las tomas.
+
+\newpage
+\section{Discusión y conclusiones}
+La hipótesis instrumental anticipaba un retardo positivo por integración, almacenamiento y lectura digital. En los doce registros el máximo de correlación dio un desfase medio negativo. Con la convención MAX respecto a Biopac, el frente medido por el MAX apareció antes. Forzar un signo positivo habría aplicado la corrección en sentido contrario. Los PAT de la Tabla~\ref{tab:pat} son intervalos positivos desde el ECG.
+
+El desfase observado reúne las diferencias de ambas cadenas, la respuesta de los sensores y la morfología local de dos dedos distintos. El orden de las disposiciones fue fijo. La duración del disparo difirió entre equipos de 9,59 a 11,08~ms en unos 121~s. El análisis alineó los inicios sin estirar los relojes. El intercambio explora la disposición dentro de estas condiciones y deja abierta la contribución específica del dedo, del orden y de la base de tiempos.
+
+La compensación redujo la magnitud del sesgo medio en las doce tomas, pero la dispersión elevada de SUJ6Y--REG2 persistió. Un registro puede superar el umbral espectral y aun así producir una marca temporal poco repetible. La corrección se estimó y evaluó en cada toma. Transferir el ajuste a otro montaje requeriría validación independiente. Para estimar presión arterial se necesitaría también una referencia de presión.
+
+\begin{thebibliography}{5}\footnotesize
+\bibitem{mukkamala} R. Mukkamala \emph{et al.}, «Toward ubiquitous blood pressure monitoring via pulse transit time: Theory and practice», \emph{IEEE Trans. Biomed. Eng.}, vol.~62, núm.~8, pp.~1879--1901, 2015, doi: \href{https://doi.org/10.1109/TBME.2015.2441951}{10.1109/TBME.2015.2441951}.
+\bibitem{guia} Universidad Veracruzana, Facultad de Instrumentación Electrónica, \emph{Práctica especial: Caracterización metrológica de latencia digital y concordancia temporal en fotopletismografía (MAX30102 vs. Biopac)}, guía de laboratorio, seccs.~3--6.
+\bibitem{max} Maxim Integrated, \emph{MAX30102: High-Sensitivity Pulse Oximeter and Heart-Rate Sensor for Wearable Health}, hoja de datos, rev.~1, tabla~8. \url{https://www.analog.com/media/en/technical-documentation/data-sheets/max30102.pdf}
+\bibitem{welch} P.~D. Welch, «The use of fast Fourier transform for the estimation of power spectra: A method based on time averaging over short, modified periodograms», \emph{IEEE Trans. Audio Electroacoust.}, vol.~15, núm.~2, pp.~70--73, 1967, doi: \href{https://doi.org/10.1109/TAU.1967.1161901}{10.1109/TAU.1967.1161901}.
+\bibitem{jerve} F.~W. Jerve, D.~R. Hjelme, H.~Kalvøy, J. Allen y C. Tronstad, «Exploration of the conditions for occurrence of photoplethysmographic signal inversion above the dorsalis pedis artery», \emph{Sensors}, vol.~24, núm.~20, art.~6505, 2024, doi: \href{https://doi.org/10.3390/s24206505}{10.3390/s24206505}.
+\end{thebibliography}
+\end{document}
