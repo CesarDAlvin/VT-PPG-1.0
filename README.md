@@ -59,8 +59,7 @@ Datos crudos: `P1_CADAA_SUJ0Y_REG1.*` y `P1_CADAA_SUJ0Y_REG2.*`, donde `CADAA` s
 formato nativo) y `.txt` (Biopac, exportado).
 
 Durante la adquisición los archivos se llamaron `P1_CADAA_SUJ1Y_REG1` y `P2_CADAA_SUJ1Y_REG2`, y las carpetas de
-`resultados/` conservan los identificadores del procesamiento. `datos_crudos/mapa_nombres.csv` relaciona ambos
-nombres de cada archivo.
+`resultados/` conservan los identificadores del procesamiento.
 
 | Procesamiento | Práctica |
 |---|---|
