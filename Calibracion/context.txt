@@ -1,0 +1,2 @@
+Set de datos de prueba usados para calibracion comparando un archivo de captura en datos crudos del sensor MAX30102 
+sin calibrar con los archivos pilotos A y C capturados con el archivo guardar.m en modo P
